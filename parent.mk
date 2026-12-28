@@ -6,3 +6,4 @@ include $(PARENT_DIR)makefiles/service.mk
 include $(PARENT_DIR)makefiles/grpc.mk
 include $(PARENT_DIR)makefiles/mock.mk
 include $(PARENT_DIR)makefiles/lint.mk
+include $(PARENT_DIR)makefiles/deps.mk
