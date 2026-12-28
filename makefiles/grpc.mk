@@ -1,12 +1,15 @@
 PB.DIR        ?= proto
 PROTOC.BIN    := $(TOOLS.DIR)/protoc
 
+# Resolved from this file, as the working directory is the consumer project
+GRPC.SCRIPTS.DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../scripts)
+
 .PHONY: setup-grpc-tools clean-grpc-tools generate-grpc
 
 ifneq ($(wildcard $(PB.DIR)),)
 setup-grpc-tools:
 	@$(call log.info, Setup gRPC tools started)
-	$(GO.BIN) -C scripts run cmd/setup-grpc/main.go $(CURRENT.DIR) $(PROTOC.VERSION)
+	GOWORK=off $(GO.BIN) -C "$(GRPC.SCRIPTS.DIR)" run cmd/setup-grpc/main.go "$(CURRENT.DIR)" $(PROTOC.VERSION)
 	$(GO.BIN) install google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN.VERSION)
 	$(GO.BIN) install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$(PROTOC_GEN_GRPC.VERSION)
 	@$(call log.info, Setup gRPC tools finished successfully)
