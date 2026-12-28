@@ -7,17 +7,45 @@ on:
         required: false
         type: string
         default: ""
+      before-test:
+        description: Shell commands run before "make test", such as the ones that start a database
+        required: false
+        type: string
+        default: ""
+      codecov:
+        description: Send the coverage to Codecov (it is kept as an artifact either way)
+        required: false
+        type: boolean
+        default: true
+      dependencies:
+        description: Run "make vuln" and "make licenses" too, in a job of their own
+        required: false
+        type: boolean
+        default: false
+      timeout-minutes:
+        description: How long each job may take. GitHub's own limit is six hours, which a test that hangs would use up
+        required: false
+        type: number
+        default: 30
+    secrets:
+      CODECOV_TOKEN:
+        required: false
+
+permissions:
+  contents: read
 
 jobs:
   setup:
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     outputs:
       go_version: ${{ steps.go-version.outputs.go_version }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Setup Go version
         id: go-version
@@ -28,12 +56,12 @@ jobs:
           echo "go_version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ steps.go-version.outputs.go_version }}
 
       - name: Cache Go modules
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -48,13 +76,15 @@ jobs:
   lint:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
       - name: Setup Go version
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ needs.setup.outputs.go_version }}
       - name: Lint Go Code
@@ -63,24 +93,32 @@ jobs:
   test:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
       - name: Setup Go version
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ needs.setup.outputs.go_version }}
+      - name: Prepare the tests
+        if: inputs.before-test != ''
+        env:
+          BEFORE_TEST: ${{ inputs.before-test }}
+        run: bash -euo pipefail -c "$BEFORE_TEST"
       - name: Test Go Code
         run: make test
       - name: Upload coverage
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: reports/coverage
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
+        if: inputs.codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: reports/coverage
@@ -90,13 +128,15 @@ jobs:
   compile:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
       - name: Setup Go version
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ needs.setup.outputs.go_version }}
       - name: Compile Go Code
@@ -104,3 +144,24 @@ jobs:
           # setup-go sets GOTOOLCHAIN=local, but the gRPC tools may need a newer Go than the project
           GOTOOLCHAIN: auto
         run: make compile
+
+  dependencies:
+    if: inputs.dependencies
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Setup Go version
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ needs.setup.outputs.go_version }}
+      - name: Known vulnerabilities
+        run: make vuln
+      - name: Licenses
+        if: ${{ !cancelled() }}
+        run: make licenses
