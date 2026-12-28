@@ -35,7 +35,7 @@ run:
 
 compile: generate-grpc
 	@$(call log.info, Compile go application started)
-	@$(GO.BIN) build $(SOURCE.DIR) || ( $(call log.error, Run go application failed) && false )
+	@$(GO.BIN) build -o /dev/null $(SOURCE.DIR) || ( $(call log.error, Compile go application failed) && false )
 	@$(call log.info, Compile go application finished)
 
 build: generate-grpc

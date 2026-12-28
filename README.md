@@ -21,7 +21,7 @@ They can be imported into your own GitHub workflows.
 
 ## Prerequisites
 
-- **Go**: You need at least Go 1.24.
+- **Go**: You need at least Go 1.26.
 - **Make**: Make is required to run the Makefile.
 
 ## Installation
@@ -57,8 +57,8 @@ The following variables can be overridden in your Makefile:
 
 ### Tools Versions
 GOMOCK.VERSION: Gomock version. Default: 0.6.0
-GOMOCKHANDLER.VERSION: Gomockhandler version. Default: 1.6.1
-GOLANGCI_LINT.VERSION: GolangCI lint version. Default: v2.15.0
-PROTOC.VERSION: Protoc compiler version. Default: 36.2
+GOMOCKHANDLER.VERSION: Gomockhandler version. Default: 1.7.0
+GOLANGCI_LINT.VERSION: GolangCI lint version. Default: v2.16.0
+PROTOC.VERSION: Protoc compiler version. Default: 37.1
 PROTOC_GEN.VERSION: Protoc gen plugin version. Default: v1.36.12
 PROTOC_GEN_GRPC.VERSION: Protoc gen gRPC plugin version. Default: v1.6.2

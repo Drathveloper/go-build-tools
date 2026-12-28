@@ -23,7 +23,7 @@ func main() {
 	grpcVersion := os.Args[2]
 	toolsAbsDir := filepath.Join(basePath, toolsDir)
 	protocPath := filepath.Join(toolsAbsDir, binName)
-	if _, err := os.Stat(protocPath); err == nil { //nolint:gosec // G703: path comes from the CLI caller by design
+	if helpers.IsProtocInstalled(protocPath, grpcVersion) {
 		os.Exit(0)
 	}
 	if err := helpers.CreateToolsDir(toolsAbsDir); err != nil {

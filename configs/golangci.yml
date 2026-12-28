@@ -1,4 +1,7 @@
 version: "2"
+run:
+  # Resolve exclusion paths from the consumer project's go.mod, not from this config file
+  relative-path-mode: gomod
 linters:
   settings:
     exhaustive:

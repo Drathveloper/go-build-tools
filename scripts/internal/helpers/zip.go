@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -45,6 +46,17 @@ func CreateToolsDir(dir string) error {
 		return fmt.Errorf("error creating tools directory: %w", err)
 	}
 	return nil
+}
+
+// IsProtocInstalled reports whether the protoc binary at protocPath exists and has the given version.
+func IsProtocInstalled(protocPath, version string) bool {
+	out, err := exec.CommandContext(context.Background(), protocPath, "--version").Output()
+	if err != nil {
+		return false
+	}
+	installed := strings.TrimPrefix(strings.TrimSpace(string(out)), "libprotoc ")
+	// Some releases report a language major version first, e.g. release 21.1 prints "libprotoc 3.21.1".
+	return installed == version || strings.HasSuffix(installed, "."+version)
 }
 
 // GetZipName returns the name of the zip file for the given grpc version.

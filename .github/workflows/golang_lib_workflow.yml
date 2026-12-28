@@ -15,23 +15,25 @@ jobs:
       go_version: ${{ steps.go-version.outputs.go_version }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Setup Go version
         id: go-version
+        env:
+          INPUT_GO_VERSION: ${{ inputs.go-version }}
         run: |
-          version=$(grep '^go ' go.mod | awk '{print $2}')
-          echo "go_version=$version" >> $GITHUB_OUTPUT
+          version="${INPUT_GO_VERSION:-$(grep '^go ' go.mod | awk '{print $2}')}"
+          echo "go_version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Setup Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ steps.go-version.outputs.go_version }}
 
       - name: Cache Go modules
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/go-build
@@ -48,11 +50,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Setup Go version
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ needs.setup.outputs.go_version }}
       - name: Lint Go Code
@@ -63,22 +65,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Setup Go version
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ needs.setup.outputs.go_version }}
       - name: Test Go Code
         run: make test
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: reports/coverage
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: reports/coverage
@@ -90,12 +92,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Setup Go version
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ needs.setup.outputs.go_version }}
       - name: Compile Go Code
+        env:
+          # setup-go sets GOTOOLCHAIN=local, but the gRPC tools may need a newer Go than the project
+          GOTOOLCHAIN: auto
         run: make compile
